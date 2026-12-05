@@ -143,7 +143,7 @@
   var imgCache = {};
   function bgImage(key) {
     var f = BG[key];
-    if (!imgCache[f]) imgCache[f] = new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = 'img/thumb/' + f + '.jpg'; });
+    if (!imgCache[f]) imgCache[f] = new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = 'img/thumb/' + f + '.jpg?v=2026-12-05-6'; });
     return imgCache[f];
   }
   var SERIF = '"Times New Roman", Times, serif';
@@ -155,7 +155,7 @@
   function textAt(ctx, txt, x, y, s, o) {
     ctx.save();
     fitText(ctx, txt, o.maxW * s, o.size * s, o.weight || 'bold');
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.textAlign = o.align || 'center'; ctx.textBaseline = 'middle';
     if (o.shadow) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 4 * s; ctx.shadowOffsetX = 3 * s; ctx.shadowOffsetY = 3 * s; }
     if (o.stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = o.stroke * s; ctx.strokeStyle = '#fff'; ctx.strokeText(txt, x * s, y * s); ctx.shadowColor = 'transparent'; }
     ctx.fillStyle = o.color; ctx.fillText(txt, x * s, y * s);
@@ -173,13 +173,16 @@
     var names = reg === 'all' ? [] : provsOf(reg, V).map(function (p) { return showName(p.name); });
     // Cỡ chữ tên đài theo số đài: 1 đài chữ to nhất, 4 đài nhỏ dần cho vừa khung
     var nsz = [0, 72, 66, 58, 50][Math.min(4, names.length)] || 50;
+    // Ngày trên ảnh trực tiếp: màu xanh biển cho dễ nhìn
+    var BLUE = '#0a5fd8';
     if (reg === 'all') {
       // Ảnh nền 3 miền đã có sẵn dòng "XS Miền Nam - XS Miền Bắc - XS Miền Trung"
-      textAt(ctx, V.dmy, 662, 597, s, { size: 156, maxW: 860, color: '#111', shadow: true });
+      textAt(ctx, V.dmy, 672, 595, s, { size: 150, maxW: 840, color: BLUE, shadow: true });
     } else if (live) {
-      textAt(ctx, thuShort(V.wd), 668, 322, s, { size: 92, maxW: 420, color: '#1c18a3', stroke: 6 });
-      textAt(ctx, names.join(' - '), 640, 429, s, { size: Math.min(nsz, 60), maxW: 960, color: '#111' });
-      textAt(ctx, V.dmy, 662, 597, s, { size: 156, maxW: 860, color: '#111', shadow: true });
+      // Thứ đặt ngay sau chữ "TRỰC TIẾP" có sẵn trên ảnh nền
+      textAt(ctx, thuShort(V.wd), 392, 345, s, { size: 70, maxW: 700, color: BLUE, stroke: 6, align: 'left' });
+      textAt(ctx, names.join(' - '), 640, 428, s, { size: Math.min(nsz, 60), maxW: 960, color: '#111' });
+      textAt(ctx, V.dmy, 672, 595, s, { size: 150, maxW: 840, color: BLUE, shadow: true });
     } else {
       textAt(ctx, thuShort(V.wd), 640, 338, s, { size: 100, maxW: 520, color: '#2b45e8', stroke: 6 });
       textAt(ctx, V.dmy, 668, 515, s, { size: 156, maxW: 760, color: '#111', shadow: true });
