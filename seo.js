@@ -42,12 +42,24 @@
   window.KQXS_SEO = { name: name, code: code };
 
   var lastSig = '';
+  // Đài mở thưởng của một ngày: ngày đang xem lấy theo dữ liệu thật, ngày khác lấy theo lịch
+  var WD_FULL = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function makeV(iso) {
+    var p = iso.split('-').map(Number), wd = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+    return { iso: iso, dmy: pad2(p[2]) + '/' + pad2(p[1]) + '/' + p[0], dm: pad2(p[2]) + '/' + pad2(p[1]), wd: wd, wdFull: WD_FULL[wd] };
+  }
+  function addDay(iso, n) { var p = iso.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return d.toISOString().slice(0, 10); }
+  function provsOf(k, V) {
+    if (V.iso === C.viewDate().iso) return C.provinces(k);
+    return C.SCHEDULE[V.wd][k].map(function (n) { return { name: n }; });
+  }
   function groupsFor(tab, V) {
     var keys = (tab === 'nam' || tab === 'trung' || tab === 'bac') ? [tab] : ['nam', 'trung', 'bac'];
     return keys.map(function (k) {
       var R = C.REG[k], ab = ABBR[k];
-      var provs = C.provinces(k).map(function (p) { return name(p.name); });
-      var raw = C.provinces(k).map(function (p) { return p.name; });
+      var provs = provsOf(k, V).map(function (p) { return name(p.name); });
+      var raw = provsOf(k, V).map(function (p) { return p.name; });
       var kw = [], tg = [];
       // Theo đúng thứ tự: KQXS từng tỉnh → KẾT QUẢ XỔ SỐ từng tỉnh → các biến thể khác
       provs.forEach(function (p) { kw.push('KQXS ' + p); tg.push(tag('KQXS ' + p)); });
@@ -117,7 +129,7 @@
     var site = (C.getSite && C.getSite()) || {};
     var t = (site.titles && site.titles[key]) || TPL[key] || '';
     var reg = key.split('_')[1];
-    var raw = reg === 'all' ? [] : C.provinces(reg).map(function (p) { return p.name; });
+    var raw = reg === 'all' ? [] : provsOf(reg, V).map(function (p) { return p.name; });
     var names = raw.map(showName);
     return t.replace(/\{ngay\}/g, V.dmy).replace(/\{thu\}/g, V.wdFull)
       .replace(/\{dai_ma\}/g, names.map(function (n, i) { var c = code(raw[i]); return n + (c ? ' XS' + c : ''); }).join(', '))
@@ -131,7 +143,7 @@
   var imgCache = {};
   function bgImage(key) {
     var f = BG[key];
-    if (!imgCache[f]) imgCache[f] = new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = 'img/thumb/' + f + '.png'; });
+    if (!imgCache[f]) imgCache[f] = new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = 'img/thumb/' + f + '.jpg'; });
     return imgCache[f];
   }
   var SERIF = '"Times New Roman", Times, serif';
@@ -158,30 +170,32 @@
     var s = W / 1280, reg = key.split('_')[1], live = key.indexOf('tt_') === 0;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(im, 0, 0, W, W * 9 / 16);
-    var names = reg === 'all' ? [] : C.provinces(reg).map(function (p) { return showName(p.name); });
+    var names = reg === 'all' ? [] : provsOf(reg, V).map(function (p) { return showName(p.name); });
+    // Cỡ chữ tên đài theo số đài: 1 đài chữ to nhất, 4 đài nhỏ dần cho vừa khung
+    var nsz = [0, 72, 66, 58, 50][Math.min(4, names.length)] || 50;
     if (reg === 'all') {
       // Ảnh nền 3 miền đã có sẵn dòng "XS Miền Nam - XS Miền Bắc - XS Miền Trung"
       textAt(ctx, V.dmy, 662, 597, s, { size: 156, maxW: 860, color: '#111', shadow: true });
     } else if (live) {
       textAt(ctx, thuShort(V.wd), 668, 322, s, { size: 92, maxW: 420, color: '#1c18a3', stroke: 6 });
-      textAt(ctx, names.join(' - '), 640, 429, s, { size: 46, maxW: 940, color: '#111' });
+      textAt(ctx, names.join(' - '), 640, 429, s, { size: Math.min(nsz, 60), maxW: 960, color: '#111' });
       textAt(ctx, V.dmy, 662, 597, s, { size: 156, maxW: 860, color: '#111', shadow: true });
     } else {
       textAt(ctx, thuShort(V.wd), 640, 338, s, { size: 100, maxW: 520, color: '#2b45e8', stroke: 6 });
       textAt(ctx, V.dmy, 668, 515, s, { size: 156, maxW: 760, color: '#111', shadow: true });
-      textAt(ctx, names.join(' - '), 640, 676, s, { size: 44, maxW: 1100, color: '#2b45e8', stroke: 5 });
+      textAt(ctx, names.join(' - '), 640, 672, s, { size: nsz, maxW: 1180, color: '#2b45e8', stroke: 7 });
     }
   }
   function renderThumbs() {
-    var V = C.viewDate();
+    var V = store.V || C.viewDate();
     document.querySelectorAll('#tags canvas[data-th]').forEach(function (cv) {
       var key = cv.getAttribute('data-th');
       bgImage(key).then(function (im) { drawThumb(cv.getContext('2d'), cv.width, key, V, im); })
-        .catch(function () { var c = cv.getContext('2d'); c.fillStyle = '#eee'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#c00'; c.font = '20px Arial'; c.fillText('Thiếu ảnh nền img/thumb/' + BG[key] + '.png', 20, 40); });
+        .catch(function () { var c = cv.getContext('2d'); c.fillStyle = '#eee'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#c00'; c.font = '20px Arial'; c.fillText('Thiếu ảnh nền img/thumb/' + BG[key] + '.jpg', 20, 40); });
     });
   }
   function download4k(key, btn) {
-    var V = C.viewDate(), msg = document.getElementById('tg-msg');
+    var V = store.V || C.viewDate(), msg = document.getElementById('tg-msg');
     btn.disabled = true; var old = btn.textContent; btn.textContent = 'Đang tạo ảnh 4K...';
     bgImage(key).then(function (im) {
       var cv = document.createElement('canvas'); cv.width = 3840; cv.height = 2160;
@@ -210,16 +224,41 @@
     return h + '</div></div>';
   }
 
-  function build() {
+  // Bộ từ khóa & hashtag CHUNG: chỉ cụm từ chung của 3 miền, KHÔNG gộp tên từng đài
+  var GEN_KW_BASE = ['Kết quả xổ số', 'Kết quả xổ số hôm nay', 'Kết quả xổ số mới nhất', 'Kết quả xổ số trực tiếp', 'Xổ số hôm nay',
+    'Xổ số trực tiếp', 'Xổ số kiến thiết', 'Xổ số 3 miền', 'Kết quả xổ số 3 miền', 'KQXS', 'KQXS 3 miền', 'KQXS hôm nay',
+    'Xổ số miền Nam', 'Xổ số miền Trung', 'Xổ số miền Bắc', 'Kết quả xổ số miền Nam', 'Kết quả xổ số miền Trung', 'Kết quả xổ số miền Bắc',
+    'XSMN', 'XSMT', 'XSMB', 'KQXSMN', 'KQXSMT', 'KQXSMB', 'Xổ số Đức Anh',
+    'xosomiennam', 'xosomientrung', 'xosomienbac', 'ketquaxoso', 'xosohomnay', 'xosotructiep'];
+  var GEN_TAGS_BASE = ['#KQXS', '#XoSo3Mien', '#XoSoMienNam', '#XoSoMienTrung', '#XoSoMienBac', '#XSMN', '#XSMT', '#XSMB',
+    '#KetQuaXoSo', '#KetQuaXoSoHomNay', '#XoSoHomNay', '#XoSoTrucTiep', '#XoSoKienThiet', '#KQXSHomNay', '#XoSoDucAnh'];
+  var REG_ORDER = { nam: ['Nam', 'XSMN', 'KQXSMN', 'xosomiennam'], trung: ['Trung', 'XSMT', 'KQXSMT', 'xosomientrung'], bac: ['Bắc', 'XSMB', 'KQXSMB', 'xosomienbac'] };
+  function generalSet(V, regionKey) {
+    var kw = GEN_KW_BASE.concat(['Kết quả xổ số ngày ' + V.dmy, 'Xổ số ' + V.wdFull.toLowerCase(), 'KQXS ' + V.dmy]);
+    var tg = GEN_TAGS_BASE.slice();
+    if (regionKey) {   // xem 1 miền: đưa các từ của miền đó lên đầu
+      var hit = function (x) { return REG_ORDER[regionKey].some(function (w) { return x.indexOf(w) >= 0; }); };
+      kw = kw.filter(hit).concat(kw.filter(function (x) { return !hit(x); }));
+      var th = function (x) { return /Mien(Nam|Trung|Bac)|XSM[NTB]/.test(x) ? x.indexOf({ nam: 'Nam', trung: 'Trung', bac: 'Bac' }[regionKey]) >= 0 || x.indexOf({ nam: 'XSMN', trung: 'XSMT', bac: 'XSMB' }[regionKey]) >= 0 : false; };
+      tg = tg.filter(th).concat(tg.filter(function (x) { return !th(x); }));
+    }
+    return { kw: uniq(kw), tg: uniq(tg).slice(0, 15) };
+  }
+
+  var activeDay = 0;
+  function build(force) {
     var el = document.getElementById('tags');
     if (!el) return;
-    var V = C.viewDate(), tab = C.getTab();
+    var V0 = C.viewDate(), tab = C.getTab();
+    var days = [makeV(V0.iso), makeV(addDay(V0.iso, 1)), makeV(addDay(V0.iso, 2))];
+    var V = days[activeDay] || days[0];
     var groups = groupsFor(tab, V);
     var site = (C.getSite && C.getSite()) || {};
-    var sig = tab + '|' + V.iso + '|' + groups.map(function (g) { return g.provs.join(','); }).join('/') + '|' + JSON.stringify(site.titles || {});
-    if (sig === lastSig) return;
+    var sig = tab + '|' + V0.iso + '|' + activeDay + '|' + groupsFor(tab, V0).map(function (g) { return g.provs.join(','); }).join('/') + '|' + JSON.stringify(site.titles || {});
+    if (!force && sig === lastSig) return;
     lastSig = sig;
-    updateHead(tab, V, groups);
+    updateHead(tab, V0, groupsFor(tab, V0));
+    store.V = V;
 
     var allTags = [], allKw = [];
     groups.forEach(function (g) { allTags = allTags.concat(g.tg); allKw = allKw.concat(g.kw); });
@@ -230,18 +269,24 @@
         kw: uniq(g.kw.concat(GENERAL, g.kw.concat(GENERAL).map(noAccent))).join(', ')
       };
     });
-    allTags = uniq(allTags.concat(GEN_TAGS));
-    // YouTube chỉ nhận tối đa 15 hashtag (quá 15 sẽ bị bỏ hết) nên bản sao chép giới hạn 15
-    store.tags = allTags.slice(0, 15).join(' ');
-    var kwNo = allKw.concat(GENERAL).map(noAccent);
-    store.kw = uniq(allKw.concat(GENERAL, kwNo)).join(', ');
+    // Hashtag & từ khóa chung (YouTube nhận tối đa 15 hashtag)
+    var GS = generalSet(V, groups.length === 1 ? groups[0].key : null);
+    store.tags = GS.tg.join(' ');
+    store.kw = uniq(GS.kw.concat(GS.kw.map(noAccent))).join(', ');
 
-    var h = '<div class="tg-head"><div><h2>Từ khóa &amp; thẻ tag ngày ' + esc(V.wdFull) + ', ' + V.dmy + '</h2>' +
-      '<p>Tự đổi theo ngày, miền và các tỉnh mở thưởng hôm đó.</p></div>' +
-      '<div class="tg-btns"><button type="button" data-copy="tags">Sao chép hashtag chung</button>' +
-      '<button type="button" data-copy="kw">Sao chép từ khóa chung</button><span id="tg-msg" role="status"></span></div></div>';
+    var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+    var h = '<div class="tg-head"><div><h2>Từ khóa, hashtag, tiêu đề &amp; ảnh video</h2>' +
+      '<p>Chọn ngày bên dưới. Tự đổi theo ngày, miền và các đài mở thưởng hôm đó.</p></div><span id="tg-msg" role="status"></span></div>';
+    h += '<div class="daytabs" role="tablist">' + days.map(function (d, i) {
+      var lab = (d.wd === 0 ? 'Chủ nhật' : 'Thứ ' + (d.wd + 1)) + ' · ' + d.dmy + (d.iso === today ? ' (hôm nay)' : '');
+      return '<button type="button" role="tab" data-day="' + i + '" class="' + (i === activeDay ? 'on' : '') + '" aria-selected="' + (i === activeDay) + '">' + lab + '</button>';
+    }).join('') + '</div>';
     store.titles = {};
-    if (groups.length > 1) h += '<div class="tg"><h3>KQXS 3 Miền · ' + esc(V.wdFull) + ', ' + V.dmy + '</h3>' + videoBlock(['tt_all'], V) + '</div>';
+    // Khối từ khóa & hashtag chung (có nút sao chép riêng)
+    var gen = '<div class="tg gen"><div class="tg-row"><h3>' + (groups.length > 1 ? 'Từ khóa &amp; hashtag chung 3 miền' : 'Từ khóa &amp; hashtag chung') + ' · ' + esc(V.wdFull) + ', ' + V.dmy + '</h3>' +
+      '<div class="tg-btns"><button type="button" data-copy="tags">Sao chép hashtag chung</button><button type="button" data-copy="kw">Sao chép từ khóa chung</button></div></div>' +
+      '<ul class="chips">' + chips(GS.tg, 'hash') + '</ul><ul class="chips">' + chips(GS.kw, 'kw') + '</ul></div>';
+    if (groups.length > 1) h += '<div class="tg"><h3>KQXS 3 Miền · ' + esc(V.wdFull) + ', ' + V.dmy + '</h3>' + videoBlock(['tt_all'], V) + '</div>' + gen;
     groups.forEach(function (g) {
       h += '<div class="tg"><div class="tg-row"><h3>' + esc(g.title) + ' · ' + esc(g.provs.join(', ')) + '</h3>' +
         '<div class="tg-btns"><button type="button" class="r" data-copy="rtags" data-k="' + g.key + '">Sao chép hashtag ' + esc(g.title) + '</button>' +
@@ -249,7 +294,7 @@
         '<ul class="chips">' + chips(g.tg, 'hash') + '</ul>' +
         '<ul class="chips">' + chips(g.kw, 'kw') + '</ul>' + videoBlock(['kq_' + g.key, 'tt_' + g.key], V) + '</div>';
     });
-    h += '<div class="tg"><h3>Từ khóa chung</h3><ul class="chips">' + chips(GENERAL, 'kw') + chips(GEN_TAGS, 'hash') + '</ul></div>';
+    if (groups.length === 1) h += gen;
     el.innerHTML = h;
     renderThumbs();
   }
@@ -268,6 +313,8 @@
   document.addEventListener('click', function (e) {
     var ct = e.target.closest && e.target.closest('[data-copyt]');
     if (ct) { copy(store.titles[ct.getAttribute('data-copyt')] || '', 'Đã sao chép tiêu đề video'); return; }
+    var dt = e.target.closest && e.target.closest('#tags [data-day]');
+    if (dt) { activeDay = +dt.getAttribute('data-day') || 0; build(true); return; }
     var dl = e.target.closest && e.target.closest('[data-dl]');
     if (dl) { download4k(dl.getAttribute('data-dl'), dl); return; }
     var b = e.target.closest && e.target.closest('[data-copy]');
@@ -280,8 +327,8 @@
     else if (t === 'rkw' && store.reg[k]) copy(store.reg[k].kw, 'Đã sao chép từ khóa riêng của miền');
   });
 
-  document.addEventListener('kqxs:render', build);
-  document.addEventListener('kqxs:settings', function () { lastSig = ''; build(); });
+  document.addEventListener('kqxs:render', function () { build(); });
+  document.addEventListener('kqxs:settings', function () { build(true); });
   // Chữ trên ảnh dùng font Times New Roman: vẽ lại khi font đã sẵn sàng
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (document.getElementById('tags')) renderThumbs(); });
   build();

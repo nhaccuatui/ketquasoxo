@@ -443,17 +443,23 @@
     Object.keys(ys).sort().reverse().forEach(function (k) { h += '<option' + (k === keep ? ' selected' : '') + '>' + k + '</option>'; });
     $('#cl-y').innerHTML = h;
     if (!$('#cl-m').options.length) {
-      h = ''; for (var i = 1; i <= 12; i++) { var mm = (i < 10 ? '0' : '') + i; h += '<option value="' + mm + '"' + (+now.slice(5, 7) === i ? ' selected' : '') + '>Tháng ' + mm + '</option>'; }
+      h = '<option value="all">Cả năm</option>'; for (var i = 1; i <= 12; i++) { var mm = (i < 10 ? '0' : '') + i; h += '<option value="' + mm + '"' + (+now.slice(5, 7) === i ? ' selected' : '') + '>Tháng ' + mm + '</option>'; }
       $('#cl-m').innerHTML = h;
     }
     updClearHint();
   }
+  function isYear() { return $('#cl-m').value === 'all'; }
   function selMonth() { return $('#cl-y').value + '-' + $('#cl-m').value; }
+  function clearWant() { return isYear() ? $('#cl-y').value : $('#cl-m').value + '/' + $('#cl-y').value; }
   function updClearHint() {
-    var m = selMonth(), info = MONTHS[m];
-    $('#cl-hint').textContent = $('#cl-m').value + '/' + $('#cl-y').value;
-    $('#cl-go').textContent = 'Xóa dữ liệu tháng ' + $('#cl-m').value + '/' + $('#cl-y').value + (info ? ' (' + info.days + ' ngày)' : '');
-    $('#bk-month').textContent = 'Sao lưu cả tháng ' + $('#cl-m').value + '/' + $('#cl-y').value;
+    var y = $('#cl-y').value, days = 0;
+    if (isYear()) Object.keys(MONTHS).forEach(function (k) { if (k.indexOf(y + '-') === 0) days += MONTHS[k].days; });
+    else days = (MONTHS[selMonth()] || {}).days || 0;
+    $('#cl-hint').textContent = clearWant();
+    $('#cl-confirm').placeholder = isYear() ? 'YYYY' : 'MM/YYYY';
+    $('#cl-go').textContent = 'Xóa dữ liệu ' + (isYear() ? 'cả năm ' + y : 'tháng ' + clearWant()) + (days ? ' (' + days + ' ngày)' : '');
+    $('#bk-month').textContent = isYear() ? 'Sao lưu tháng (chọn 1 tháng ở bên dưới)' : 'Sao lưu cả tháng ' + clearWant();
+    $('#bk-month').disabled = isYear() || $('#bk-now').disabled;
   }
   $('#cl-y').addEventListener('change', updClearHint);
   $('#cl-m').addEventListener('change', updClearHint);
@@ -503,13 +509,15 @@
   $('#bk-now').addEventListener('click', function () { backup(null); });
   $('#bk-month').addEventListener('click', function () { backup(selMonth()); });
   $('#cl-go').addEventListener('click', function () {
-    var m = selMonth(), want = $('#cl-m').value + '/' + $('#cl-y').value;
+    var yr = isYear(), want = clearWant(), label = yr ? 'cả năm ' + want : 'tháng ' + want;
     if ($('#cl-confirm').value.trim() !== want) { msg('#cl-msg', 'Gõ đúng ' + want + ' vào ô xác nhận.', true); $('#cl-confirm').focus(); return; }
-    if (!confirm('Xóa TOÀN BỘ dữ liệu tháng ' + want + '? Không lấy lại được.')) return;
+    if (!confirm('Xóa TOÀN BỘ dữ liệu ' + label + '? Không lấy lại được.')) return;
     $('#cl-go').disabled = true;
     msg('#cl-msg', 'Đang xóa...');
-    api('api/clear', 'POST', { month: m, confirm: $('#cl-confirm').value.trim(), github: $('#cl-gh').checked }).then(function (j) {
-      var t = 'Đã xóa ' + j.deleted + ' ngày của tháng ' + want + ' ✓';
+    var body = yr ? { year: $('#cl-y').value } : { month: selMonth() };
+    body.confirm = $('#cl-confirm').value.trim(); body.github = $('#cl-gh').checked;
+    api('api/clear', 'POST', body).then(function (j) {
+      var t = 'Đã xóa ' + j.deleted + ' ngày của ' + label + ' ✓';
       if ($('#cl-gh').checked) t += j.ghError ? ' · GitHub lỗi: ' + j.ghError : ' · GitHub: xóa ' + j.ghDeleted + ' file';
       msg('#cl-msg', t, !!j.ghError);
       $('#cl-confirm').value = '';
