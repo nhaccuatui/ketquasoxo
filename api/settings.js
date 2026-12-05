@@ -24,6 +24,14 @@ function clean(patch, cur) {
   for (const k of ['ballColor', 'ballSpColor']) {
     if (patch[k] !== undefined && /^#[0-9a-f]{6}$/i.test(String(patch[k]))) out[k] = String(patch[k]);
   }
+  if (patch.titles && typeof patch.titles === 'object') {
+    const t = {};
+    for (const k of ['kq_nam', 'kq_trung', 'kq_bac', 'tt_nam', 'tt_trung', 'tt_bac', 'tt_all']) {
+      const v = str(patch.titles[k], 300);
+      if (v) t[k] = v;
+    }
+    out.titles = t;
+  }
   if (patch.wmOpacity !== undefined) out.wmOpacity = num(patch.wmOpacity, 0.45, 0, 0.5);
   if (patch.ticker && typeof patch.ticker === 'object') {
     const t = patch.ticker, text = str(t.text, 300);

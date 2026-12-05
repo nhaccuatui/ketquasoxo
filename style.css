@@ -662,3 +662,15 @@ body.prep-nam .tbl.nam .wait,body.prep-trung .tbl.trung .wait,body.prep-bac .tbl
 .datebar button:hover{background:rgba(255,255,255,.3)}
 .datebar #pick-today{background:#fff;color:var(--red)}
 .datebar #pick-today.on{background:#ffd21f;color:#3b1d00}
+/* v25: tiêu đề video + ảnh thumbnail 4K */
+.vt{margin-top:12px;padding:12px;border:1px solid var(--g3);border-radius:10px;background:var(--g1)}
+.vt-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.vt-row b{flex:0 0 230px;font-size:14px}
+.vt-row input{flex:1 1 360px;min-width:0;font:600 14px var(--ui);padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.vt-row button,.thumbs button{font:700 13px/1 var(--ui);border:0;border-radius:8px;padding:11px 14px;cursor:pointer;background:var(--red);color:#fff;white-space:nowrap}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:6px}
+.thumbs figure{margin:0;background:#fff;border:1px solid var(--g3);border-radius:10px;overflow:hidden}
+.thumbs canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#eee}
+.thumbs figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.thumbs button{background:#1f9d4d}
+body.obs .vt{display:none}

@@ -230,6 +230,7 @@
     var o = val('wmOpacity'); $('#s-wmOpacity').value = o != null ? o : 0.45; $('#s-wmv').textContent = (+$('#s-wmOpacity').value).toFixed(2);
     preview();
     $('#ro-time').value = val('rollover') || '14:00';
+    renderTpl();
     $('#bc-ink').value = site.ballColor || '#2b2d33'; $('#bc-sp').value = site.ballSpColor || '#ffffff'; bcPreview();
     var dtv = Object.assign({}, CFG.drawTime || {}, site.drawTime || {});
     ['nam', 'trung', 'bac'].forEach(function (k) { $('#dt-' + k).value = dtv[k] || ''; });
@@ -292,6 +293,28 @@
     if (!/^\d{2}:\d{2}$/.test(v)) { msg('#ro-msg', 'Chọn giờ hợp lệ (vd 14:00).', true); return; }
     saveSite({ rollover: v }, '#ro-msg', 'Đã lưu ✓ Trang chủ áp dụng sau khoảng 15 giây.').catch(function () { });
   });
+  var TPL_DEF = {
+    kq_nam: 'Kết Quả Xổ Số Miền Nam ngày {ngay}, KQXS Miền Nam: {dai_ma} #XSMN',
+    kq_trung: 'Kết Quả Xổ Số Miền Trung ngày {ngay}, KQXS Miền Trung: {dai_ma} #XSMT',
+    kq_bac: 'Kết Quả Xổ Số Miền Bắc ngày {ngay}, KQXS Miền Bắc: Xổ Số {dai} - KQXS{ma} #XSMB',
+    tt_nam: 'XSMN Đức Anh - Trực Tiếp Xổ Số Miền Nam - KQXS Miền Nam ngày {ngay}, XSTT Miền Nam, XSMN #XSMN',
+    tt_trung: 'XSMT Đức Anh - Trực Tiếp Xổ Số Miền Trung - KQXS Miền Trung ngày {ngay}, XSTT Miền Trung, XSMT #XSMT',
+    tt_bac: 'XSMB Đức Anh - Trực Tiếp Xổ Số Miền Bắc - KQXS Miền Bắc ngày {ngay}, KQXS Thủ Đô, XS Đức Anh #XSMB',
+    tt_all: 'Kết Quả Xổ Số Đức Anh - Trực Tiếp Xổ Số - KQXS 3 Miền ngày {ngay}: KQXS Miền Nam XSMN, Miền Trung XSMT, Miền Bắc XSMB #KQXS'
+  };
+  var TPL_LB = { kq_nam: 'Kết quả Miền Nam', kq_trung: 'Kết quả Miền Trung', kq_bac: 'Kết quả Miền Bắc',
+    tt_nam: 'Trực tiếp Miền Nam', tt_trung: 'Trực tiếp Miền Trung', tt_bac: 'Trực tiếp Miền Bắc', tt_all: 'Trực tiếp 3 Miền' };
+  function renderTpl(useDef) {
+    var cur = (!useDef && site.titles) || {};
+    $('#tpl-box').innerHTML = Object.keys(TPL_DEF).map(function (k) {
+      return '<div class="f"><label for="tpl-' + k + '">' + TPL_LB[k] + '</label><input class="full" id="tpl-' + k + '" maxlength="300" value="' + esc(cur[k] || TPL_DEF[k]) + '"></div>';
+    }).join('');
+  }
+  $('#tpl-save').addEventListener('click', function () {
+    var t = {}; Object.keys(TPL_DEF).forEach(function (k) { t[k] = $('#tpl-' + k).value.trim(); });
+    saveSite({ titles: t }, '#tpl-msg', 'Đã lưu ✓ Trang chủ cập nhật tiêu đề sau khoảng 15 giây.').catch(function () { });
+  });
+  $('#tpl-def').addEventListener('click', function () { renderTpl(true); msg('#tpl-msg', 'Bấm "Lưu mẫu tiêu đề" để áp dụng.'); });
   function bcPreview() {
     var g = 'radial-gradient(circle at 34% 28%,#fff 0%,#f3f4f6 18%,#d4d6db 52%,#a9acb4 82%,#8b8e97 100%)';
     var r = 'radial-gradient(circle at 34% 28%,#ffd6d6 0%,#f59a9a 20%,#e2565a 55%,#c4343a 82%,#a3242a 100%)';

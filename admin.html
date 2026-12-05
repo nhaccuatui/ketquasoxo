@@ -149,6 +149,18 @@ table.mt{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
         <p class="hint">Nên đặt trước giờ quay Miền Nam để người xem kịp thấy bảng đếm ngược.</p>
       </div>
       <div class="card">
+        <h2>Mẫu tiêu đề video (YouTube)</h2>
+        <p class="d">Trang chủ tự điền ngày và tên đài vào mẫu. Dùng các chữ trong ngoặc nhọn:
+          <b>{ngay}</b> = 28/11/2026 · <b>{thu}</b> = Thứ bảy · <b>{dai_ma}</b> = Đà Nẵng XSDNG, Quảng Ngãi XSQNG ·
+          <b>{dai}</b> = Đà Nẵng, Quảng Ngãi · <b>{dai_gach}</b> = Đà Nẵng - Quảng Ngãi · <b>{ma}</b> = mã đài đầu tiên (vd ND).</p>
+        <div id="tpl-box"></div>
+        <div class="bar" style="margin-top:10px">
+          <button type="button" class="pri" id="tpl-save">Lưu mẫu tiêu đề</button>
+          <button type="button" id="tpl-def">Đặt lại mẫu mặc định</button>
+          <span class="msg" id="tpl-msg" role="status"></span>
+        </div>
+      </div>
+      <div class="card">
         <h2>Màu số trên bóng (Điện toán, Thần Tài, Vietlott)</h2>
         <div class="bar">
           <label style="font-weight:700">Màu số trên bóng xám <input id="bc-ink" type="color" value="#2b2d33" style="width:70px;height:44px;padding:2px"></label>
